@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 400" width="100%" height="auto">
+
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#00e5ff" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1428"/>
+      <stop offset="100%" stop-color="#070d1c"/>
+    </linearGradient>
+  </defs>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="400" fill="#050811"/>
+  <rect width="1160" height="400" fill="url(#grid)"/>
+  <text x="40" y="28" fill="#00e5ff" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14" letter-spacing="2">ARIADNE ARCHITECTURE · PHASE 1</text>
+  
+  <rect x="40" y="40" width="240" height="70" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="58" y="70" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Ingest Plugins</text>
+  <text x="58" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">Terraform · CodePipeline</text>
+
+  <rect x="320" y="40" width="240" height="70" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="338" y="70" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Core Schema</text>
+  <text x="338" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">URI · Nodes · Edges · Provenance</text>
+
+  <rect x="600" y="40" width="240" height="70" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="618" y="70" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Property Graph</text>
+  <text x="618" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">networkx MultiDiGraph</text>
+
+  <rect x="880" y="40" width="240" height="70" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="898" y="70" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Bitemporal Store</text>
+  <text x="898" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">SQLite snapshots</text>
+
+  <rect x="180" y="180" width="320" height="80" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="198" y="210" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Drift Analytics</text>
+  <text x="198" y="232" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">DRIFTED_FROM · hash_payload</text>
+
+  <rect x="560" y="180" width="320" height="80" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="578" y="210" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">Pathfinding</text>
+  <text x="578" y="232" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">blast_radius · shortest_path</text>
+
+  <rect x="320" y="300" width="480" height="70" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="338" y="330" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" font-weight="700">CLI (Typer)</text>
+  <text x="338" y="352" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">ingest · drift · blast-radius · LLM DISABLED</text>
+
+  
+  <path d="M280 75 H320" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M560 75 H600" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M840 75 H880" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M440 110 V180" stroke="#00ff9d" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M720 110 V180" stroke="#00ff9d" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M340 260 V300" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M720 260 V300" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)"/>
+
+</svg>

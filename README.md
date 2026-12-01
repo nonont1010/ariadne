@@ -1,31 +1,50 @@
 # Ariadne
 
-Enterprise Configuration, Architecture & Security Knowledge Platform (ECASKP) — Phase 1 deterministic core.
+![Ariadne hero banner](docs/assets/logo.svg)
 
-Python 3.12+ package providing canonical URI minting, labeled property graph schema, and provenance models. LLM integration is disabled by default (`LLMMode.DISABLED`).
+**Enterprise Configuration, Architecture & Security Knowledge Platform (ECASKP) — Phase 1 deterministic core.**
 
-## Usage
+Graph-backed tracking for configuration, Terraform/CodePipeline ingest, drift reconciliation, and blast-radius pathfinding. LLM integration defaults to **disabled** (`LLMMode.DISABLED`).
+
+[Documentation hub](docs/README.md) · [GitHub Pages showcase](docs/index.html) · [User manual](docs/usermanual/README.md)
+
+## Visual architecture
+
+![Architecture overview](docs/assets/examples/architecture-overview.svg)
+
+## Quickstart
 
 ```bash
 uv sync --extra dev
-
-# Ingest Terraform plan (prints node/edge counts as JSON)
 uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json
-
-# Ingest CodePipeline definition
-uv run ariadne ingest codepipeline tests/fixtures/codepipeline_def.json
-
-# Drift demo (terraform fixture graph)
-uv run ariadne drift --demo \
-  --declared-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
-  --actual-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
-  --declared-hash aaa --actual-hash bbb
-
-# Blast-radius demo from internet boundary
 uv run ariadne blast-radius urn:ecaskp:network:internet --hops 4 --demo
+uv run pytest -v
 ```
 
-`--demo` on `drift` and `blast-radius` uses the bundled Terraform plan under `ariadne.data` (not repo fixtures).
+## Capabilities (Phase 1)
+
+| Area | Surface |
+| --- | --- |
+| Schema / URI | `mint_uri`, frozen `GraphNode` / `GraphEdge`, provenance |
+| Graph | `PropertyGraphStore` (networkx) |
+| Temporal | `BitemporalDocumentStore` (SQLite) |
+| Ingest | Terraform plan + CodePipeline plugins |
+| Analytics | `reconcile_drift`, `blast_radius` / `shortest_path` |
+| CLI | `ingest`, `drift`, `blast-radius` |
+
+## Docs map
+
+| Doc | Description |
+| --- | --- |
+| [docs/purpose.md](docs/purpose.md) | Problem, tenets, threat model |
+| [docs/architecture.md](docs/architecture.md) | Layers & schema |
+| [docs/running.md](docs/running.md) | Install & CLI |
+| [docs/how-to.md](docs/how-to.md) | Recipes |
+| [docs/usermanual/](docs/usermanual/README.md) | User manual |
+| [docs/TESTING.md](docs/TESTING.md) | Test guide |
+| [docs/EVIDENCE.md](docs/EVIDENCE.md) | Captured evidence |
+
+Regenerate brand graphics: `python3 scripts/render-graphics.py`
 
 ## Development
 

@@ -1,0 +1,65 @@
+# How-to recipes
+
+[← Docs index](README.md) · [← Project README](../README.md)
+
+## Table of Contents
+
+- [Ingest a Terraform plan](#ingest-a-terraform-plan)
+- [Detect configuration drift](#detect-configuration-drift)
+- [Compute blast radius](#compute-blast-radius)
+- [Persist snapshots with --db](#persist-snapshots-with---db)
+- [Regenerate documentation graphics](#regenerate-documentation-graphics)
+
+## Ingest a Terraform plan
+
+![Ingest workflow](assets/examples/ingest-workflow.svg)
+
+```bash
+uv sync --extra dev
+uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json
+```
+
+**Expected output:**
+
+```json
+{"nodes":3,"edges":2}
+```
+
+Managed resources become `CloudResource` nodes with `PROVISIONS` edges from an `IaCModule`. Data sources (`mode: "data"`) are skipped.
+
+## Detect configuration drift
+
+```bash
+uv run ariadne drift --demo \
+  --declared-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
+  --actual-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
+  --declared-hash aaa \
+  --actual-hash bbb
+```
+
+**Expected:** `{"drifted":true}` — unequal hashes create a `DRIFTED_FROM` edge. Equal hashes clear any existing drift edges between the pair.
+
+## Compute blast radius
+
+![Blast-radius workflow](assets/examples/blast-radius-workflow.svg)
+
+```bash
+uv run ariadne blast-radius urn:ecaskp:network:internet --hops 4 --demo
+```
+
+**Expected:** JSON list including the internet boundary and the reachable S3 resource URI.
+
+## Persist snapshots with `--db`
+
+```bash
+uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json --db /tmp/ariadne-snapshots.db
+```
+
+Each upserted node's `properties` are stored as a bitemporal document under its `canonical_uri`.
+
+## Regenerate documentation graphics
+
+```bash
+python3 scripts/render-graphics.py
+uv run pytest tests/test_docs_assets.py -v
+```

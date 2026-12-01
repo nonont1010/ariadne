@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#00e5ff" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1428"/>
+      <stop offset="100%" stop-color="#070d1c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="#050811"/>
+  <rect width="512" height="512" fill="url(#grid)"/>
+  <polygon points="256.0,66.6 420.1,161.3 420.1,350.7 256.0,445.4 91.9,350.7 91.9,161.3" fill="none" stroke="#00e5ff" stroke-width="4" filter="url(#glow)"/>
+  <polygon points="322.6,140.7 389.1,256.0 322.6,371.3 189.4,371.3 122.9,256.0 189.4,140.7" fill="none" stroke="#38bdf8" stroke-width="2.5"
+           stroke-dasharray="10 6"/>
+  <line x1="256.0" y1="256.0" x2="256.0" y2="122.9" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/><line x1="256.0" y1="256.0" x2="371.3" y2="189.4" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/><line x1="256.0" y1="256.0" x2="371.3" y2="322.6" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/><line x1="256.0" y1="256.0" x2="256.0" y2="389.1" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/><line x1="256.0" y1="256.0" x2="140.7" y2="322.6" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/><line x1="256.0" y1="256.0" x2="140.7" y2="189.4" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.85"/>
+  <rect x="228.0" y="228.0" width="56" height="56" rx="6"
+        fill="#0b1326" stroke="#00ff9d" stroke-width="3" filter="url(#glow)"
+        transform="rotate(45 256.0 256.0)"/>
+  <circle cx="256.0" cy="256.0" r="10" fill="#00ff9d" filter="url(#glow)"/>
+  <circle cx="256.0" cy="66.6" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/><circle cx="420.1" cy="161.3" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/><circle cx="420.1" cy="350.7" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/><circle cx="256.0" cy="445.4" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/><circle cx="91.9" cy="350.7" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/><circle cx="91.9" cy="161.3" r="7" fill="#050811" stroke="#00e5ff" stroke-width="3" filter="url(#glow)"/>
+</svg>
