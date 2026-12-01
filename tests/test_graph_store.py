@@ -182,6 +182,46 @@ def test_upsert_node_rejects_uri_collision():
     assert g.get_node_by_uri(uri).id == "n1"
 
 
+def test_upsert_node_uri_collision_preserves_existing_uri_index():
+    g = PropertyGraphStore()
+    uri_a = mint_uri("aws", "1", "s3", "a")
+    uri_b = mint_uri("aws", "1", "s3", "b")
+    now = datetime.now(timezone.utc)
+    n1 = GraphNode(
+        id="n1",
+        label=NodeLabel.CLOUD_RESOURCE,
+        canonical_uri=uri_a,
+        properties={},
+        provenance=_prov(),
+        valid_from=now,
+        valid_to=None,
+    )
+    n2 = GraphNode(
+        id="n2",
+        label=NodeLabel.CLOUD_RESOURCE,
+        canonical_uri=uri_b,
+        properties={},
+        provenance=_prov(),
+        valid_from=now,
+        valid_to=None,
+    )
+    g.upsert_node(n1)
+    g.upsert_node(n2)
+    n1_steal_b = GraphNode(
+        id="n1",
+        label=NodeLabel.CLOUD_RESOURCE,
+        canonical_uri=uri_b,
+        properties={},
+        provenance=_prov(),
+        valid_from=now,
+        valid_to=None,
+    )
+    with pytest.raises(ValueError, match="already owned"):
+        g.upsert_node(n1_steal_b)
+    assert g.get_node_by_uri(uri_a).id == "n1"
+    assert g.get_node_by_uri(uri_b).id == "n2"
+
+
 def test_neighbors_inbound():
     g = PropertyGraphStore()
     g.upsert_node(_node("a", "a"))

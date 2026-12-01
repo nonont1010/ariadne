@@ -15,14 +15,14 @@ class PropertyGraphStore:
 
     def upsert_node(self, node: GraphNode) -> None:
         existing = self.get_node(node.id)
-        if existing is not None and existing.canonical_uri != node.canonical_uri:
-            self._uri_to_node_id.pop(existing.canonical_uri, None)
         prev_uri_owner = self._uri_to_node_id.get(node.canonical_uri)
         if prev_uri_owner is not None and prev_uri_owner != node.id:
             raise ValueError(
                 f"canonical_uri {node.canonical_uri!r} already owned by node "
                 f"{prev_uri_owner!r}"
             )
+        if existing is not None and existing.canonical_uri != node.canonical_uri:
+            self._uri_to_node_id.pop(existing.canonical_uri, None)
 
         self._g.add_node(node.id)
         self._g.nodes[node.id][_NODE_ATTR] = node
