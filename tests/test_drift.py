@@ -7,7 +7,7 @@ import pytest
 from ariadne.analytics.drift import hash_payload, reconcile_drift
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.provenance import Provenance
-from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
+from ariadne.schema import EdgeType, GraphNode, NodeLabel
 from ariadne.uri import mint_uri
 
 
@@ -61,16 +61,18 @@ def test_reconcile_drift_creates_drifted_from_when_hashes_differ():
     store.upsert_node(iac)
     store.upsert_node(actual)
 
+    prov = _prov()
     edge = reconcile_drift(
         store,
         declared_uri=iac.canonical_uri,
         actual_uri=actual.canonical_uri,
         declared_hash="declared-aaa",
         actual_hash="actual-bbb",
-        provenance=_prov(),
+        provenance=prov,
     )
 
     assert edge is not None
+    assert edge.provenance == prov
     assert edge.type == EdgeType.DRIFTED_FROM
     assert edge.source_id == "bucket"
     assert edge.target_id == "mod"
@@ -137,14 +139,63 @@ def test_reconcile_drift_target_declared_cloud_resource():
     store.upsert_node(declared)
     store.upsert_node(actual)
 
+    prov = _prov()
     edge = reconcile_drift(
         store,
         declared_uri=declared.canonical_uri,
         actual_uri=actual.canonical_uri,
         declared_hash="x",
         actual_hash="y",
-        provenance=_prov(),
+        provenance=prov,
     )
     assert edge is not None
+    assert edge.provenance == prov
     assert edge.source_id == "actual"
     assert edge.target_id == "declared"
+
+
+def _artifact(node_id: str, uri_suffix: str) -> GraphNode:
+    now = datetime.now(timezone.utc)
+    return GraphNode(
+        id=node_id,
+        label=NodeLabel.ARTIFACT,
+        canonical_uri=mint_uri("artifact", "repo", "path", uri_suffix),
+        properties={},
+        provenance=_prov(),
+        valid_from=now,
+        valid_to=None,
+    )
+
+
+def test_reconcile_drift_rejects_non_cloud_resource_actual():
+    store = PropertyGraphStore()
+    iac = _iac_module("mod", "root")
+    wrong_actual = _iac_module("not-resource", "other")
+    store.upsert_node(iac)
+    store.upsert_node(wrong_actual)
+    with pytest.raises(ValueError, match="actual node must be CloudResource"):
+        reconcile_drift(
+            store,
+            declared_uri=iac.canonical_uri,
+            actual_uri=wrong_actual.canonical_uri,
+            declared_hash="a",
+            actual_hash="b",
+            provenance=_prov(),
+        )
+
+
+def test_reconcile_drift_rejects_invalid_declared_label():
+    store = PropertyGraphStore()
+    declared = _artifact("art", "main.tf")
+    actual = _cloud_resource("bucket", "my-bucket")
+    store.upsert_node(declared)
+    store.upsert_node(actual)
+    with pytest.raises(ValueError, match="declared node must be IaCModule or CloudResource"):
+        reconcile_drift(
+            store,
+            declared_uri=declared.canonical_uri,
+            actual_uri=actual.canonical_uri,
+            declared_hash="a",
+            actual_hash="b",
+            provenance=_prov(),
+        )

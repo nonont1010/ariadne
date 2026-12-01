@@ -222,6 +222,31 @@ def test_upsert_node_uri_collision_preserves_existing_uri_index():
     assert g.get_node_by_uri(uri_b).id == "n2"
 
 
+def test_remove_edge_by_id():
+    g = PropertyGraphStore()
+    g.upsert_node(_node("a", "a"))
+    g.upsert_node(_node("b", "b"))
+    g.upsert_edge(
+        GraphEdge(
+            id="e1",
+            type=EdgeType.PROVISIONS,
+            source_id="a",
+            target_id="b",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    assert g.edge_count() == 1
+    g.remove_edge("e1")
+    assert g.edge_count() == 0
+
+
+def test_remove_edge_raises_when_missing():
+    g = PropertyGraphStore()
+    with pytest.raises(KeyError, match="missing edge"):
+        g.remove_edge("no-such-edge")
+
+
 def test_neighbors_inbound():
     g = PropertyGraphStore()
     g.upsert_node(_node("a", "a"))

@@ -3,9 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 
-from ariadne.graph.store import PropertyGraphStore, _EDGE_ATTR
+from ariadne.graph.store import PropertyGraphStore
 from ariadne.provenance import Provenance
-from ariadne.schema import EdgeType, GraphEdge
+from ariadne.schema import EdgeType, GraphEdge, NodeLabel
 
 
 def hash_payload(payload: dict) -> str:
@@ -15,20 +15,6 @@ def hash_payload(payload: dict) -> str:
 
 def _drift_edge_id(source_id: str, target_id: str) -> str:
     return f"drift:{source_id}:{target_id}"
-
-
-def _remove_drifted_from_between(
-    store: PropertyGraphStore, source_id: str, target_id: str
-) -> None:
-    g = store._g
-    for u, v, key in list(g.edges(keys=True)):
-        if u != source_id or v != target_id:
-            continue
-        edge_data = g.edges[u, v, key]
-        edge = edge_data.get(_EDGE_ATTR)
-        if edge is None or edge.type != EdgeType.DRIFTED_FROM:
-            continue
-        g.remove_edge(u, v, key)
 
 
 def reconcile_drift(
@@ -47,8 +33,21 @@ def reconcile_drift(
     if actual is None:
         raise KeyError(f"missing actual node: {actual_uri!r}")
 
+    if actual.label != NodeLabel.CLOUD_RESOURCE:
+        raise ValueError(
+            f"actual node must be CloudResource, got {actual.label!r}: {actual_uri!r}"
+        )
+    if declared.label not in (NodeLabel.IAC_MODULE, NodeLabel.CLOUD_RESOURCE):
+        raise ValueError(
+            f"declared node must be IaCModule or CloudResource, got "
+            f"{declared.label!r}: {declared_uri!r}"
+        )
+
     if declared_hash == actual_hash:
-        _remove_drifted_from_between(store, actual.id, declared.id)
+        try:
+            store.remove_edge(_drift_edge_id(actual.id, declared.id))
+        except KeyError:
+            pass
         return None
 
     new_props = {

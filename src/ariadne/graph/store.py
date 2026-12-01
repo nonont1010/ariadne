@@ -118,3 +118,10 @@ class PropertyGraphStore:
 
     def edge_count(self) -> int:
         return self._g.number_of_edges()
+
+    def remove_edge(self, edge_id: str) -> None:
+        for u, v, key in list(self._g.edges(keys=True)):
+            if key == edge_id:
+                self._g.remove_edge(u, v, key)
+                return
+        raise KeyError(f"missing edge: {edge_id!r}")
