@@ -15,15 +15,13 @@ from ariadne.ingest.terraform import TerraformPlanParser
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
 from ariadne.temporal.store import BitemporalDocumentStore
+from ariadne.data import read_demo_terraform_plan_bytes
 from ariadne.uri import mint_uri
 
 app = typer.Typer(help="Ariadne ECASKP Phase 1 CLI")
 ingest_app = typer.Typer(help="Ingest artifacts into the property graph")
 app.add_typer(ingest_app, name="ingest")
 
-_DEMO_FIXTURE = (
-    Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "terraform_plan_s3.json"
-)
 _INTERNET_URI = mint_uri("network", "internet")
 
 
@@ -45,9 +43,13 @@ def build_demo_graph(
     *,
     source_artifact: str = "tf://ariadne/demo.tfplan",
 ) -> PropertyGraphStore:
-    path = fixture_path or _DEMO_FIXTURE
+    raw = (
+        fixture_path.read_bytes()
+        if fixture_path is not None
+        else read_demo_terraform_plan_bytes()
+    )
     parser = TerraformPlanParser()
-    result = parser.parse(path.read_bytes(), source_artifact=source_artifact)
+    result = parser.parse(raw, source_artifact=source_artifact)
     store = PropertyGraphStore()
     apply_ingest(store, result)
 

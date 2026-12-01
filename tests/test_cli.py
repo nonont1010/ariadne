@@ -1,9 +1,11 @@
 import json
+from importlib import resources
 from pathlib import Path
 
 from typer.testing import CliRunner
 
 from ariadne.cli import app
+from ariadne.data import DEMO_TERRAFORM_PLAN
 
 runner = CliRunner()
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -25,6 +27,27 @@ def test_ingest_codepipeline_fixture_prints_counts():
     payload = json.loads(result.stdout)
     assert payload["nodes"] > 0
     assert payload["edges"] > 0
+
+
+def test_packaged_demo_terraform_plan_resource():
+    ref = resources.files("ariadne.data") / DEMO_TERRAFORM_PLAN
+    assert ref.is_file()
+    assert len(ref.read_bytes()) > 0
+
+
+def test_demo_commands_work_outside_repo_root(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(
+        app,
+        [
+            "blast-radius",
+            "urn:ecaskp:network:internet",
+            "--hops",
+            "4",
+            "--demo",
+        ],
+    )
+    assert result.exit_code == 0, result.output
 
 
 def test_blast_radius_demo_exit_zero():
