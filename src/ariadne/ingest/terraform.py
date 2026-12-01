@@ -30,6 +30,20 @@ def _module_key(module_address: str) -> str:
     return module_address if module_address else "root"
 
 
+def _resource_address(change: dict) -> str:
+    address = change.get("address")
+    if isinstance(address, str) and address:
+        return address
+    mod = _module_key(change.get("module_address") or "")
+    resource_type = change.get("type") or "unknown"
+    name = change.get("name") or "unknown"
+    index = change.get("index")
+    base = f"{mod}.{resource_type}.{name}"
+    if index is not None:
+        return f"{base}[{index}]"
+    return base
+
+
 def _source_artifact_uri_segment(source_artifact: str) -> str:
     digest = hashlib.sha256(source_artifact.encode("utf-8")).hexdigest()
     return digest[:16]
@@ -58,6 +72,8 @@ class TerraformPlanParser:
         modules: dict[str, GraphNode] = {}
 
         for change in plan.get("resource_changes", []):
+            if change.get("mode", "managed") != "managed":
+                continue
             resource_type = change.get("type")
             name = change.get("name")
             change_body = change.get("change") or {}
@@ -86,7 +102,8 @@ class TerraformPlanParser:
 
             account_id = _account_from_after(after)
             cf_type = _TERRAFORM_TO_CF.get(resource_type, resource_type)
-            resource_uri = mint_uri("aws", account_id, resource_type, name)
+            address_key = _resource_address(change)
+            resource_uri = mint_uri("aws", account_id, resource_type, address_key)
             resource_id = resource_uri
             resource = GraphNode(
                 id=resource_id,

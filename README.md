@@ -17,8 +17,8 @@ uv run ariadne ingest codepipeline tests/fixtures/codepipeline_def.json
 
 # Drift demo (terraform fixture graph)
 uv run ariadne drift --demo \
-  --declared-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:logs \
-  --actual-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:logs \
+  --declared-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
+  --actual-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
   --declared-hash aaa --actual-hash bbb
 
 # Blast-radius demo from internet boundary

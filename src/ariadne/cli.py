@@ -110,12 +110,11 @@ def _apply_ingest_file(
 
     if db is not None:
         temporal = BitemporalDocumentStore(db)
-        doc = json.loads(raw)
         stamp = datetime.now(timezone.utc)
         for node in result.nodes:
             temporal.put(
                 node.canonical_uri,
-                doc,
+                dict(node.properties),
                 valid_from=stamp,
                 valid_to=None,
                 tx_time=stamp,
