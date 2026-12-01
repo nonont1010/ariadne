@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
@@ -87,3 +89,112 @@ def test_neighbors_filtered_by_edge_type():
     )
     neigh = g.neighbors("a", edge_types={EdgeType.PROVISIONS}, direction="out")
     assert [n.id for n in neigh] == ["b"]
+
+
+def _node(node_id: str, uri_suffix: str) -> GraphNode:
+    now = datetime.now(timezone.utc)
+    return GraphNode(
+        id=node_id,
+        label=NodeLabel.CLOUD_RESOURCE,
+        canonical_uri=mint_uri("aws", "1", "s3", uri_suffix),
+        properties={},
+        provenance=_prov(),
+        valid_from=now,
+        valid_to=None,
+    )
+
+
+def test_upsert_edge_rejects_missing_endpoints():
+    g = PropertyGraphStore()
+    g.upsert_node(_node("a", "a"))
+    edge = GraphEdge(
+        id="e1",
+        type=EdgeType.PROVISIONS,
+        source_id="a",
+        target_id="missing",
+        properties={},
+        provenance=_prov(),
+    )
+    with pytest.raises(KeyError, match="missing target node"):
+        g.upsert_edge(edge)
+    assert g.node_count() == 1
+    assert g.edge_count() == 0
+
+
+def test_upsert_edge_replaces_by_id_when_endpoints_change():
+    g = PropertyGraphStore()
+    g.upsert_node(_node("a", "a"))
+    g.upsert_node(_node("b", "b"))
+    g.upsert_node(_node("c", "c"))
+    g.upsert_edge(
+        GraphEdge(
+            id="e1",
+            type=EdgeType.PROVISIONS,
+            source_id="a",
+            target_id="b",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    assert g.edge_count() == 1
+    g.upsert_edge(
+        GraphEdge(
+            id="e1",
+            type=EdgeType.ROUTES_TO,
+            source_id="a",
+            target_id="c",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    assert g.edge_count() == 1
+    neigh_b = g.neighbors("b", edge_types={EdgeType.PROVISIONS}, direction="in")
+    neigh_c = g.neighbors("c", edge_types={EdgeType.ROUTES_TO}, direction="in")
+    assert [n.id for n in neigh_b] == []
+    assert [n.id for n in neigh_c] == ["a"]
+
+
+def test_upsert_node_rejects_uri_collision():
+    g = PropertyGraphStore()
+    uri = mint_uri("aws", "1", "lambda", "shared")
+    g.upsert_node(
+        GraphNode(
+            id="n1",
+            label=NodeLabel.CLOUD_RESOURCE,
+            canonical_uri=uri,
+            properties={},
+            provenance=_prov(),
+            valid_from=datetime.now(timezone.utc),
+            valid_to=None,
+        )
+    )
+    other = GraphNode(
+        id="n2",
+        label=NodeLabel.CLOUD_RESOURCE,
+        canonical_uri=uri,
+        properties={},
+        provenance=_prov(),
+        valid_from=datetime.now(timezone.utc),
+        valid_to=None,
+    )
+    with pytest.raises(ValueError, match="already owned"):
+        g.upsert_node(other)
+    assert g.get_node_by_uri(uri).id == "n1"
+
+
+def test_neighbors_inbound():
+    g = PropertyGraphStore()
+    g.upsert_node(_node("a", "a"))
+    g.upsert_node(_node("b", "b"))
+    g.upsert_edge(
+        GraphEdge(
+            id="e1",
+            type=EdgeType.PROVISIONS,
+            source_id="a",
+            target_id="b",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    neigh = g.neighbors("b", edge_types={EdgeType.PROVISIONS}, direction="in")
+    assert [n.id for n in neigh] == ["a"]

@@ -19,15 +19,26 @@ class PropertyGraphStore:
             self._uri_to_node_id.pop(existing.canonical_uri, None)
         prev_uri_owner = self._uri_to_node_id.get(node.canonical_uri)
         if prev_uri_owner is not None and prev_uri_owner != node.id:
-            self._uri_to_node_id.pop(node.canonical_uri, None)
+            raise ValueError(
+                f"canonical_uri {node.canonical_uri!r} already owned by node "
+                f"{prev_uri_owner!r}"
+            )
 
         self._g.add_node(node.id)
         self._g.nodes[node.id][_NODE_ATTR] = node
         self._uri_to_node_id[node.canonical_uri] = node.id
 
     def upsert_edge(self, edge: GraphEdge) -> None:
-        if self._g.has_edge(edge.source_id, edge.target_id, key=edge.id):
-            self._g.remove_edge(edge.source_id, edge.target_id, key=edge.id)
+        if self.get_node(edge.source_id) is None:
+            raise KeyError(f"missing source node: {edge.source_id!r}")
+        if self.get_node(edge.target_id) is None:
+            raise KeyError(f"missing target node: {edge.target_id!r}")
+
+        for u, v, key in list(self._g.edges(keys=True)):
+            if key == edge.id:
+                self._g.remove_edge(u, v, key)
+                break
+
         self._g.add_edge(edge.source_id, edge.target_id, key=edge.id)
         self._g.edges[edge.source_id, edge.target_id, edge.id][_EDGE_ATTR] = edge
 
