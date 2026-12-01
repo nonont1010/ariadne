@@ -42,7 +42,10 @@ def blast_radius(
         node_id, depth = frontier.popleft()
         if depth >= max_hops:
             continue
-        for neighbor in store.neighbors(node_id, edge_types=types, direction="out"):
+        for neighbor in sorted(
+            store.neighbors(node_id, edge_types=types, direction="out"),
+            key=lambda node: node.id,
+        ):
             nid = neighbor.id
             if nid in visited:
                 continue
@@ -72,7 +75,10 @@ def shortest_path(
 
     while queue:
         node_id = queue.popleft()
-        for neighbor in store.neighbors(node_id, edge_types=types, direction="out"):
+        for neighbor in sorted(
+            store.neighbors(node_id, edge_types=types, direction="out"),
+            key=lambda node: node.id,
+        ):
             nid = neighbor.id
             if nid in parent:
                 continue

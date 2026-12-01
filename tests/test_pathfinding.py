@@ -46,17 +46,20 @@ def _edge(edge_id: str, source_id: str, target_id: str, edge_type: EdgeType) -> 
     )
 
 
-def _diamond_store() -> PropertyGraphStore:
+def _diamond_store(*, reverse_edges: bool = False) -> PropertyGraphStore:
     """ingress -> a -> jewel; ingress -> b -> jewel."""
     store = PropertyGraphStore()
     for nid in ("ingress", "a", "b", "jewel", "island"):
         store.upsert_node(_node(nid))
-    for eid, src, tgt in (
+    edges = (
         ("e-ia", "ingress", "a"),
         ("e-aj", "a", "jewel"),
         ("e-ib", "ingress", "b"),
         ("e-bj", "b", "jewel"),
-    ):
+    )
+    if reverse_edges:
+        edges = tuple(reversed(edges))
+    for eid, src, tgt in edges:
         store.upsert_edge(_edge(eid, src, tgt, EdgeType.ROUTES_TO))
     return store
 
@@ -64,10 +67,13 @@ def _diamond_store() -> PropertyGraphStore:
 def test_shortest_path_diamond():
     store = _diamond_store()
     path = shortest_path(store, "ingress", "jewel")
-    assert path is not None
-    assert path[0] == "ingress"
-    assert path[-1] == "jewel"
-    assert len(path) == 3
+    assert path == ["ingress", "a", "jewel"]
+
+
+def test_shortest_path_diamond_reverse_edge_order():
+    store = _diamond_store(reverse_edges=True)
+    path = shortest_path(store, "ingress", "jewel")
+    assert path == ["ingress", "a", "jewel"]
 
 
 def test_blast_radius_within_two_hops():
