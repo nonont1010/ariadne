@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
@@ -27,6 +28,11 @@ def _account_from_after(after: dict) -> str:
 
 def _module_key(module_address: str) -> str:
     return module_address if module_address else "root"
+
+
+def _source_artifact_uri_segment(source_artifact: str) -> str:
+    digest = hashlib.sha256(source_artifact.encode("utf-8")).hexdigest()
+    return digest[:16]
 
 
 class TerraformPlanParser:
@@ -61,7 +67,8 @@ class TerraformPlanParser:
 
             mod_key = _module_key(change.get("module_address") or "")
             if mod_key not in modules:
-                module_uri = mint_uri("iac", "terraform", mod_key)
+                artifact_seg = _source_artifact_uri_segment(source_artifact)
+                module_uri = mint_uri("iac", "terraform", mod_key, artifact_seg)
                 module_id = module_uri
                 modules[mod_key] = GraphNode(
                     id=module_id,

@@ -45,6 +45,9 @@ class CodePipelineParser:
         role_arn = pipeline_def.get("roleArn") or ""
         account_id, role_name = _parse_role_arn(role_arn) if role_arn else ("unknown", "unknown")
 
+        principal_uri = mint_uri("aws", account_id, "iam-role", role_name)
+        principal_id = principal_uri
+
         pipeline_uri = mint_uri("codepipeline", account_id, pipeline_name)
         pipeline_id = pipeline_uri
         stages_data = pipeline_def.get("stages") or []
@@ -69,6 +72,7 @@ class CodePipelineParser:
             properties={
                 "name": pipeline_name,
                 "execution_role_arn": role_arn,
+                "role_principal_id": principal_id,
                 "actions": action_summaries,
             },
             provenance=prov,
@@ -76,8 +80,6 @@ class CodePipelineParser:
             valid_to=None,
         )
 
-        principal_uri = mint_uri("aws", account_id, "iam-role", role_name)
-        principal_id = principal_uri
         principal = GraphNode(
             id=principal_id,
             label=NodeLabel.IAM_PRINCIPAL,

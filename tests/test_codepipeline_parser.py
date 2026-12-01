@@ -24,9 +24,13 @@ def test_codepipeline_emits_pipeline_stages_and_principal():
         pipeline.properties["execution_role_arn"]
         == "arn:aws:iam::123456789012:role/pipeline-role"
     )
+    assert pipeline.properties["role_principal_id"] == (
+        "urn:ecaskp:aws:123456789012:iam-role:pipeline-role"
+    )
 
     principal = principals[0]
     assert principal.properties.get("arn") == pipeline.properties["execution_role_arn"]
+    assert principal.id == pipeline.properties["role_principal_id"]
 
     assert len(contains) == 3
     for edge in contains:
