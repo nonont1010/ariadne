@@ -15,10 +15,6 @@ def _to_utc_iso(dt: datetime) -> str:
     return dt.isoformat()
 
 
-def _from_utc_iso(s: str) -> datetime:
-    return datetime.fromisoformat(s)
-
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS snapshots (
   id TEXT PRIMARY KEY,
@@ -29,6 +25,10 @@ CREATE TABLE IF NOT EXISTS snapshots (
   tx_time TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_snapshots_uri_valid ON snapshots(canonical_uri, valid_from, tx_time);
+-- Snapshot identity: one row per (uri, validity window, transaction time).
+-- SQLite UNIQUE treats NULLs as distinct, so coalesce open-ended valid_to to ''.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_snapshots_identity
+  ON snapshots(canonical_uri, valid_from, COALESCE(valid_to, ''), tx_time);
 """
 
 
