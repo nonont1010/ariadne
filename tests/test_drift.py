@@ -7,7 +7,7 @@ import pytest
 from ariadne.analytics.drift import hash_payload, reconcile_drift
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.provenance import Provenance
-from ariadne.schema import EdgeType, GraphNode, NodeLabel
+from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
 from ariadne.uri import mint_uri
 
 
@@ -115,6 +115,40 @@ def test_reconcile_drift_clears_edge_when_hashes_equal():
     )
     assert result is None
     assert store.edge_count() == 0
+
+
+def test_reconcile_drift_clears_custom_drift_edge_id_when_hashes_equal():
+    store = PropertyGraphStore()
+    iac = _iac_module("mod", "root")
+    actual = _cloud_resource("bucket", "my-bucket")
+    store.upsert_node(iac)
+    store.upsert_node(actual)
+    store.upsert_edge(
+        GraphEdge(
+            id="custom-drift-edge-id",
+            type=EdgeType.DRIFTED_FROM,
+            source_id=actual.id,
+            target_id=iac.id,
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    assert store.edge_count() == 1
+
+    result = reconcile_drift(
+        store,
+        declared_uri=iac.canonical_uri,
+        actual_uri=actual.canonical_uri,
+        declared_hash="same",
+        actual_hash="same",
+        provenance=_prov(),
+    )
+    assert result is None
+    assert store.edge_count() == 0
+    neigh = store.neighbors(
+        actual.id, edge_types={EdgeType.DRIFTED_FROM}, direction="out"
+    )
+    assert neigh == []
 
 
 def test_reconcile_drift_raises_when_node_missing():

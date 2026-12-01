@@ -247,6 +247,37 @@ def test_remove_edge_raises_when_missing():
         g.remove_edge("no-such-edge")
 
 
+def test_remove_edges_between():
+    g = PropertyGraphStore()
+    g.upsert_node(_node("a", "a"))
+    g.upsert_node(_node("b", "b"))
+    g.upsert_edge(
+        GraphEdge(
+            id="drift-1",
+            type=EdgeType.DRIFTED_FROM,
+            source_id="a",
+            target_id="b",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    g.upsert_edge(
+        GraphEdge(
+            id="other-type",
+            type=EdgeType.PROVISIONS,
+            source_id="a",
+            target_id="b",
+            properties={},
+            provenance=_prov(),
+        )
+    )
+    assert g.edge_count() == 2
+    removed = g.remove_edges_between("a", "b", EdgeType.DRIFTED_FROM)
+    assert removed == 1
+    assert g.edge_count() == 1
+    assert g.remove_edges_between("a", "b", EdgeType.DRIFTED_FROM) == 0
+
+
 def test_neighbors_inbound():
     g = PropertyGraphStore()
     g.upsert_node(_node("a", "a"))

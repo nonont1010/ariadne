@@ -44,10 +44,9 @@ def reconcile_drift(
         )
 
     if declared_hash == actual_hash:
-        try:
-            store.remove_edge(_drift_edge_id(actual.id, declared.id))
-        except KeyError:
-            pass
+        store.remove_edges_between(
+            actual.id, declared.id, EdgeType.DRIFTED_FROM
+        )
         return None
 
     new_props = {

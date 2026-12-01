@@ -125,3 +125,18 @@ class PropertyGraphStore:
                 self._g.remove_edge(u, v, key)
                 return
         raise KeyError(f"missing edge: {edge_id!r}")
+
+    def remove_edges_between(
+        self, source_id: str, target_id: str, edge_type: EdgeType
+    ) -> int:
+        removed = 0
+        for u, v, key in list(self._g.edges(keys=True)):
+            if u != source_id or v != target_id:
+                continue
+            edge_data = self._g.edges[u, v, key]
+            edge: GraphEdge | None = edge_data.get(_EDGE_ATTR)
+            if edge is None or edge.type != edge_type:
+                continue
+            self._g.remove_edge(u, v, key)
+            removed += 1
+        return removed
