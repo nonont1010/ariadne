@@ -1,0 +1,12 @@
+.worktrees/
+worktrees/
+.superpowers/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+dist/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+*.db
