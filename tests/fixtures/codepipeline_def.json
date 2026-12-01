@@ -1,0 +1,11 @@
+{
+  "pipeline": {
+    "name": "app-deploy",
+    "roleArn": "arn:aws:iam::123456789012:role/pipeline-role",
+    "stages": [
+      {"name": "Source", "actions": [{"name": "Src", "configuration": {"BranchName": "main"}}]},
+      {"name": "Build", "actions": [{"name": "Build", "configuration": {"ProjectName": "app-build"}}]},
+      {"name": "Deploy", "actions": [{"name": "Deploy", "configuration": {}}]}
+    ]
+  }
+}

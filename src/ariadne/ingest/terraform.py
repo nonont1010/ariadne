@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime, timezone
+
+from ariadne.ingest.plugin import IngestResult
+from ariadne.provenance import Provenance
+from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
+from ariadne.uri import mint_uri
+
+_TERRAFORM_TO_CF: dict[str, str] = {
+    "aws_s3_bucket": "AWS::S3::Bucket",
+    "aws_iam_role": "AWS::IAM::Role",
+    "aws_security_group": "AWS::EC2::SecurityGroup",
+}
+
+
+def _account_from_after(after: dict) -> str:
+    tags = after.get("tags")
+    if isinstance(tags, dict):
+        account = tags.get("AccountId")
+        if isinstance(account, str) and account:
+            return account
+    return "unknown"
+
+
+def _module_key(module_address: str) -> str:
+    return module_address if module_address else "root"
+
+
+class TerraformPlanParser:
+    name = "terraform-plan"
+    version = "0.1.0"
+
+    def parse(self, raw: bytes | str, *, source_artifact: str) -> IngestResult:
+        if isinstance(raw, bytes):
+            text = raw.decode("utf-8")
+        else:
+            text = raw
+        plan = json.loads(text)
+        now = datetime.now(timezone.utc)
+        prov = Provenance(
+            source_artifact=source_artifact,
+            parser_version=self.version,
+            ingested_at=now,
+            confidence_score=1.0,
+        )
+
+        nodes: list[GraphNode] = []
+        edges: list[GraphEdge] = []
+        modules: dict[str, GraphNode] = {}
+
+        for change in plan.get("resource_changes", []):
+            resource_type = change.get("type")
+            name = change.get("name")
+            change_body = change.get("change") or {}
+            after = change_body.get("after")
+            if not resource_type or not name or after is None:
+                continue
+
+            mod_key = _module_key(change.get("module_address") or "")
+            if mod_key not in modules:
+                module_uri = mint_uri("iac", "terraform", mod_key)
+                module_id = module_uri
+                modules[mod_key] = GraphNode(
+                    id=module_id,
+                    label=NodeLabel.IAC_MODULE,
+                    canonical_uri=module_uri,
+                    properties={
+                        "module_address": change.get("module_address") or "",
+                        "source_artifact": source_artifact,
+                    },
+                    provenance=prov,
+                    valid_from=now,
+                    valid_to=None,
+                )
+                nodes.append(modules[mod_key])
+
+            account_id = _account_from_after(after)
+            cf_type = _TERRAFORM_TO_CF.get(resource_type, resource_type)
+            resource_uri = mint_uri("aws", account_id, resource_type, name)
+            resource_id = resource_uri
+            resource = GraphNode(
+                id=resource_id,
+                label=NodeLabel.CLOUD_RESOURCE,
+                canonical_uri=resource_uri,
+                properties={
+                    "resource_type": cf_type,
+                    "terraform_type": resource_type,
+                    "terraform_name": name,
+                    "address": change.get("address", ""),
+                    **{
+                        k: v
+                        for k, v in after.items()
+                        if k in ("bucket", "name", "tags")
+                    },
+                },
+                provenance=prov,
+                valid_from=now,
+                valid_to=None,
+            )
+            nodes.append(resource)
+
+            module = modules[mod_key]
+            edges.append(
+                GraphEdge(
+                    id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{module.id}:{resource.id}")),
+                    type=EdgeType.PROVISIONS,
+                    source_id=module.id,
+                    target_id=resource.id,
+                    properties={},
+                    provenance=prov,
+                )
+            )
+
+        return IngestResult(nodes=nodes, edges=edges)
