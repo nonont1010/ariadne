@@ -1,0 +1,33 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket.logs",
+      "module_address": "",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "logs",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "bucket": "acme-logs",
+          "tags": {"AccountId": "123456789012"}
+        }
+      }
+    },
+    {
+      "address": "aws_iam_role.pipeline",
+      "module_address": "",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "pipeline",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "name": "pipeline-role",
+          "assume_role_policy": "{}"
+        }
+      }
+    }
+  ]
+}

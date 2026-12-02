@@ -1,0 +1,10 @@
+from enum import StrEnum
+
+
+class LLMMode(StrEnum):
+    DISABLED = "DISABLED"
+    LOCAL_MODEL = "LOCAL_MODEL"
+    EXTERNAL_API = "EXTERNAL_API"
+
+
+DEFAULT_LLM_MODE = LLMMode.DISABLED

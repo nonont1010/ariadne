@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" width="100%" height="auto">
+
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#00e5ff" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1428"/>
+      <stop offset="100%" stop-color="#070d1c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1000" height="280" fill="#050811"/>
+  <rect width="1000" height="280" fill="url(#grid)"/>
+  <text x="32" y="36" fill="#00e5ff" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">INGEST WORKFLOW</text>
+  <rect x="40" y="70" width="200" height="100" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="56" y="110" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15">Terraform plan JSON</text>
+  <text x="56" y="138" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">resource_changes[]</text>
+  <rect x="300" y="70" width="200" height="100" rx="12" fill="#0b1326" stroke="#38bdf8" stroke-width="1.75"/>
+  <text x="316" y="110" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15">TerraformPlanParser</text>
+  <text x="316" y="138" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">mode==managed only</text>
+  <rect x="560" y="70" width="200" height="100" rx="12" fill="#0b1326" stroke="#00ff9d" stroke-width="1.75"/>
+  <text x="576" y="110" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15">IngestResult</text>
+  <text x="576" y="138" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">nodes + edges</text>
+  <rect x="780" y="70" width="180" height="100" rx="12" fill="#0b1326" stroke="#00e5ff" stroke-width="1.75"/>
+  <text x="796" y="110" fill="#f0f6fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15">PropertyGraph</text>
+  <text x="796" y="138" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">apply_ingest()</text>
+  <text x="40" y="220" fill="#94a3b8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13">$ uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json</text>
+  <text x="40" y="248" fill="#00ff9d" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13">→ {"nodes":3,"edges":2}</text>
+</svg>
