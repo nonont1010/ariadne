@@ -7,7 +7,7 @@
 | Symptom | Cause | Remedy |
 | --- | --- | --- |
 | `ModuleNotFoundError: ariadne` | Env not synced | `uv sync --extra dev` |
-| `KeyError` on drift/blast | URI missing from demo graph | Confirm URI with ingest output; use `--demo` URIs from docs |
+| `unknown start URI` or `missing … node` | URI is not in the graph | Check the URI, and that you passed the `--db` file you ingested into (or `--demo`) |
 | `ValueError` on URI | Empty kind/parts or invalid `canonical_uri` | Follow `urn:ecaskp:<kind>:<opaque…>` |
 | `FileNotFoundError` on ingest | Bad path | Pass an existing plan/pipeline JSON file |
 | Perf test flaky | Slow host | Set `ARIADNE_SKIP_PERF=1` |

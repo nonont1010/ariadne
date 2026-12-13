@@ -11,6 +11,15 @@
 
 ## Running the suite
 
+Local CI (tests, package build, CLI smoke test):
+
+```bash
+scripts/ci.sh
+git config core.hooksPath .githooks   # once per clone: run it on every push
+```
+
+Tests only:
+
 ```bash
 uv sync --extra dev
 uv run pytest -v

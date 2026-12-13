@@ -7,7 +7,7 @@
 - [Ingest a Terraform plan](#ingest-a-terraform-plan)
 - [Detect configuration drift](#detect-configuration-drift)
 - [Compute blast radius](#compute-blast-radius)
-- [Persist snapshots with --db](#persist-snapshots-with---db)
+- [Persist and query a graph with --db](#persist-and-query-a-graph-with---db)
 - [Regenerate documentation graphics](#regenerate-documentation-graphics)
 
 ## Ingest a Terraform plan
@@ -49,7 +49,14 @@ uv run ariadne blast-radius urn:ecaskp:network:internet --hops 4 --demo
 
 **Expected:** JSON list including the internet boundary and the reachable S3 resource URI.
 
-## Persist snapshots with `--db`
+## Persist and query a graph with `--db`
+
+```bash
+uv run ariadne ingest terraform plan.json --db ariadne.db
+uv run ariadne blast-radius URI --db ariadne.db
+```
+
+`URI` is a node's canonical URI, for example `urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs`. The same file also holds property snapshots:
 
 ```bash
 uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json --db /tmp/ariadne-snapshots.db
