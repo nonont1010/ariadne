@@ -49,6 +49,6 @@ Regenerate brand graphics: `python3 scripts/render-graphics.py`
 ## Development
 
 ```bash
-uv sync --extra dev
-uv run pytest -v
+scripts/ci.sh                          # tests, build, CLI smoke test
+git config core.hooksPath .githooks    # once per clone: run it before every push
 ```

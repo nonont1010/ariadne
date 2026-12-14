@@ -113,6 +113,12 @@ class PropertyGraphStore:
 
         return sub
 
+    def nodes(self) -> list[GraphNode]:
+        return [data[_NODE_ATTR] for _, data in self._g.nodes(data=True)]
+
+    def edges(self) -> list[GraphEdge]:
+        return [data[_EDGE_ATTR] for _, _, data in self._g.edges(data=True)]
+
     def node_count(self) -> int:
         return self._g.number_of_nodes()
 

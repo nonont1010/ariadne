@@ -37,19 +37,19 @@ Entry point: `ariadne` → `ariadne.cli:app` (Typer).
 
 ### `ariadne ingest terraform PLAN.json [--db PATH]`
 
-Parse a Terraform JSON plan, apply to an in-memory graph, print `{"nodes": N, "edges": M}`.
+Parse a Terraform JSON plan, build a graph, print `{"nodes": N, "edges": M}`.
 
-With `--db PATH`, also write each node's `properties` into a `BitemporalDocumentStore` at that SQLite path.
+With `--db PATH`, merge into the graph saved in that SQLite file (counts then cover the whole graph) and write each ingested node's `properties` into the `BitemporalDocumentStore`. Merge only: resources removed from a later plan stay in the graph.
 
 ### `ariadne ingest codepipeline DEF.json [--db PATH]`
 
 Parse an AWS CodePipeline definition JSON; same output shape as terraform ingest.
 
-### `ariadne drift --declared-uri URI --actual-uri URI --declared-hash H1 --actual-hash H2 [--demo]`
+### `ariadne drift --declared-uri URI --actual-uri URI --declared-hash H1 --actual-hash H2 (--db PATH | --demo)`
 
-Reconcile drift on a graph. `--demo` loads the bundled Terraform plan plus an internet `NetworkBoundary`. Prints `{"drifted": true|false}`.
+Reconcile drift on a graph; with `--db` the result is saved. `--demo` loads the bundled Terraform plan plus an internet `NetworkBoundary`. Prints `{"drifted": true|false}`.
 
-### `ariadne blast-radius START_URI [--hops 4] [--demo]`
+### `ariadne blast-radius START_URI [--hops 4] (--db PATH | --demo)`
 
 BFS reachability from `START_URI`. Prints a JSON array of canonical URIs (includes the start node).
 

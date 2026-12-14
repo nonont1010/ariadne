@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -8,6 +10,7 @@ import typer
 
 from ariadne.analytics.drift import reconcile_drift
 from ariadne.analytics.pathfinding import blast_radius
+from ariadne.graph.persistence import open_graph
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.ingest.codepipeline import CodePipelineParser
 from ariadne.ingest.plugin import apply_ingest
@@ -105,10 +108,12 @@ def _apply_ingest_file(
         parser = CodePipelineParser()
 
     result = parser.parse(raw, source_artifact=source)
-    store = PropertyGraphStore()
-    apply_ingest(store, result)
-
-    if db is not None:
+    if db is None:
+        store = PropertyGraphStore()
+        apply_ingest(store, result)
+    else:
+        with open_graph(db) as store:
+            apply_ingest(store, result)
         temporal = BitemporalDocumentStore(db)
         stamp = datetime.now(timezone.utc)
         for node in result.nodes:
@@ -123,10 +128,21 @@ def _apply_ingest_file(
     return store
 
 
+@contextmanager
+def _query_graph(db: Path | None, demo: bool) -> Iterator[PropertyGraphStore]:
+    if demo == (db is not None):
+        raise typer.BadParameter("pass exactly one of --db or --demo")
+    if db is None:
+        yield build_demo_graph()
+        return
+    with open_graph(db) as store:
+        yield store
+
+
 @ingest_app.command("terraform")
 def ingest_terraform(
     plan: Path = typer.Argument(..., exists=True, readable=True, dir_okay=False),
-    db: Path | None = typer.Option(None, "--db", help="Optional SQLite bitemporal store path"),
+    db: Path | None = typer.Option(None, "--db", help="SQLite file to save the graph and snapshots to"),
 ) -> None:
     """Parse a Terraform plan JSON file and report graph counts."""
     store = _apply_ingest_file("terraform", plan, db=db)
@@ -136,7 +152,7 @@ def ingest_terraform(
 @ingest_app.command("codepipeline")
 def ingest_codepipeline(
     definition: Path = typer.Argument(..., exists=True, readable=True, dir_okay=False),
-    db: Path | None = typer.Option(None, "--db", help="Optional SQLite bitemporal store path"),
+    db: Path | None = typer.Option(None, "--db", help="SQLite file to save the graph and snapshots to"),
 ) -> None:
     """Parse a CodePipeline definition JSON file and report graph counts."""
     store = _apply_ingest_file("codepipeline", definition, db=db)
@@ -150,20 +166,23 @@ def drift(
     declared_hash: str = typer.Option(..., "--declared-hash"),
     actual_hash: str = typer.Option(..., "--actual-hash"),
     demo: bool = typer.Option(False, "--demo", help="Use demo graph from terraform fixture"),
+    db: Path | None = typer.Option(
+        None, "--db", exists=True, dir_okay=False, help="Graph saved by ingest --db"
+    ),
 ) -> None:
     """Reconcile declared vs actual configuration drift."""
-    if not demo:
-        raise typer.BadParameter("drift requires --demo in Phase 1")
-
-    store = build_demo_graph()
-    edge = reconcile_drift(
-        store,
-        declared_uri=declared_uri,
-        actual_uri=actual_uri,
-        declared_hash=declared_hash,
-        actual_hash=actual_hash,
-        provenance=_cli_provenance("ariadne://cli/drift"),
-    )
+    with _query_graph(db, demo) as store:
+        try:
+            edge = reconcile_drift(
+                store,
+                declared_uri=declared_uri,
+                actual_uri=actual_uri,
+                declared_hash=declared_hash,
+                actual_hash=actual_hash,
+                provenance=_cli_provenance("ariadne://cli/drift"),
+            )
+        except (KeyError, ValueError) as exc:
+            raise typer.BadParameter(str(exc.args[0])) from exc
     _emit_json({"drifted": edge is not None})
 
 
@@ -172,20 +191,20 @@ def blast_radius_cmd(
     start_uri: str = typer.Argument(..., help="Canonical URI of the blast-radius start node"),
     hops: int = typer.Option(4, "--hops"),
     demo: bool = typer.Option(False, "--demo", help="Use demo graph from terraform fixture"),
+    db: Path | None = typer.Option(
+        None, "--db", exists=True, dir_okay=False, help="Graph saved by ingest --db"
+    ),
 ) -> None:
     """Compute reachable nodes within hop limit from a start URI."""
-    if not demo:
-        raise typer.BadParameter("blast-radius requires --demo in Phase 1")
+    with _query_graph(db, demo) as store:
+        start = store.get_node_by_uri(start_uri)
+        if start is None:
+            raise typer.BadParameter(f"unknown start URI: {start_uri!r}")
 
-    store = build_demo_graph()
-    start = store.get_node_by_uri(start_uri)
-    if start is None:
-        raise typer.BadParameter(f"unknown start URI: {start_uri!r}")
-
-    reached_ids = blast_radius(store, start.id, max_hops=hops)
-    uris = sorted(
-        node.canonical_uri
-        for nid in reached_ids
-        if (node := store.get_node(nid)) is not None
-    )
+        reached_ids = blast_radius(store, start.id, max_hops=hops)
+        uris = sorted(
+            node.canonical_uri
+            for nid in reached_ids
+            if (node := store.get_node(nid)) is not None
+        )
     _emit_json(uris)
