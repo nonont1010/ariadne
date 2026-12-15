@@ -1,0 +1,257 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "aws_eip.nat",
+      "mode": "managed",
+      "type": "aws_eip",
+      "name": "nat",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "aws_iam_instance_profile.app",
+      "mode": "managed",
+      "type": "aws_iam_instance_profile",
+      "name": "app",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "aws_iam_role.app",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "app",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "name": "app",
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "aws_instance.web[0]",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "aws_instance.web[1]",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "aws_security_group.web",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "web",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "name": "web",
+          "tags": null
+        }
+      }
+    },
+    {
+      "address": "module.db.aws_network_interface.this",
+      "module_address": "module.db",
+      "mode": "managed",
+      "type": "aws_network_interface",
+      "name": "this",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "tags": null
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_eip.nat",
+          "mode": "managed",
+          "type": "aws_eip",
+          "name": "nat",
+          "provider_config_key": "aws",
+          "expressions": {
+            "network_interface": {
+              "references": [
+                "module.db.eni_id",
+                "module.db"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "aws_iam_instance_profile.app",
+          "mode": "managed",
+          "type": "aws_iam_instance_profile",
+          "name": "app",
+          "provider_config_key": "aws",
+          "expressions": {
+            "role": {
+              "references": [
+                "aws_iam_role.app.name",
+                "aws_iam_role.app"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "aws_iam_role.app",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "app",
+          "provider_config_key": "aws",
+          "expressions": {
+            "assume_role_policy": {
+              "constant_value": "{}"
+            },
+            "name": {
+              "constant_value": "app"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "aws_instance.web",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "web",
+          "provider_config_key": "aws",
+          "expressions": {
+            "ami": {
+              "constant_value": "ami-12345678"
+            },
+            "iam_instance_profile": {
+              "references": [
+                "aws_iam_instance_profile.app.name",
+                "aws_iam_instance_profile.app"
+              ]
+            },
+            "instance_type": {
+              "constant_value": "t3.micro"
+            },
+            "vpc_security_group_ids": {
+              "references": [
+                "local.sg"
+              ]
+            }
+          },
+          "schema_version": 1,
+          "count_expression": {
+            "constant_value": 2
+          },
+          "depends_on": [
+            "aws_iam_role.app"
+          ]
+        },
+        {
+          "address": "aws_security_group.web",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "web",
+          "provider_config_key": "aws",
+          "expressions": {
+            "name": {
+              "constant_value": "web"
+            }
+          },
+          "schema_version": 1
+        }
+      ],
+      "module_calls": {
+        "db": {
+          "source": "./mod",
+          "expressions": {
+            "sg_id": {
+              "references": [
+                "aws_security_group.web.id",
+                "aws_security_group.web"
+              ]
+            }
+          },
+          "module": {
+            "outputs": {
+              "eni_id": {
+                "expression": {
+                  "references": [
+                    "aws_network_interface.this.id",
+                    "aws_network_interface.this"
+                  ]
+                }
+              }
+            },
+            "resources": [
+              {
+                "address": "aws_network_interface.this",
+                "mode": "managed",
+                "type": "aws_network_interface",
+                "name": "this",
+                "provider_config_key": "aws",
+                "expressions": {
+                  "security_groups": {
+                    "references": [
+                      "var.sg_id"
+                    ]
+                  },
+                  "subnet_id": {
+                    "constant_value": "subnet-123"
+                  }
+                },
+                "schema_version": 0
+              }
+            ],
+            "variables": {
+              "sg_id": {
+                "type": "string",
+                "required": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
