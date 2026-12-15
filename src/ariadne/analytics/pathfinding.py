@@ -19,6 +19,12 @@ DEFAULT_PATHFINDING_EDGE_TYPES: frozenset[EdgeType] = frozenset(
 )
 
 
+# Edges that point from a dependent to the thing it depends on.
+DEPENDENCY_EDGE_TYPES: frozenset[EdgeType] = frozenset(
+    {EdgeType.DEPENDS_ON, EdgeType.ASSUMES_ROLE}
+)
+
+
 def _edge_types(edge_types: set[EdgeType] | None) -> set[EdgeType]:
     if edge_types is None:
         return set(DEFAULT_PATHFINDING_EDGE_TYPES)
@@ -30,6 +36,7 @@ def blast_radius(
     start_id: str,
     max_hops: int = 4,
     edge_types: set[EdgeType] | None = None,
+    direction: str = "out",
 ) -> set[str]:
     types = _edge_types(edge_types)
     if store.get_node(start_id) is None:
@@ -43,7 +50,7 @@ def blast_radius(
         if depth >= max_hops:
             continue
         for neighbor in sorted(
-            store.neighbors(node_id, edge_types=types, direction="out"),
+            store.neighbors(node_id, edge_types=types, direction=direction),
             key=lambda node: node.id,
         ):
             nid = neighbor.id
@@ -53,6 +60,17 @@ def blast_radius(
             frontier.append((nid, depth + 1))
 
     return visited
+
+
+def dependents(store: PropertyGraphStore, start_id: str, max_hops: int = 4) -> set[str]:
+    """Nodes that depend on `start_id`, directly or transitively, plus itself."""
+    return blast_radius(
+        store,
+        start_id,
+        max_hops=max_hops,
+        edge_types=set(DEPENDENCY_EDGE_TYPES),
+        direction="in",
+    )
 
 
 def shortest_path(
