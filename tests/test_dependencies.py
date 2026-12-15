@@ -3,6 +3,7 @@ from pathlib import Path
 
 from ariadne.analytics.pathfinding import dependents
 from ariadne.graph.store import PropertyGraphStore
+from ariadne.ingest.codepipeline import CodePipelineParser
 from ariadne.ingest.plugin import apply_ingest
 from ariadne.ingest.terraform import TerraformPlanParser
 from ariadne.schema import EdgeType
@@ -58,3 +59,9 @@ def test_fanned_out_edges_have_lower_confidence():
         if e.type == EdgeType.DEPENDS_ON and e.source_id.endswith(".web2")
     }
     assert scores == {0.8}
+
+
+def test_pipeline_assumes_its_role():
+    store = _graph("codepipeline_def.json", CodePipelineParser())
+    role = store.get_node_by_uri("urn:ecaskp:aws:123456789012:iam-role:pipeline-role")
+    assert len(dependents(store, role.id)) == 2

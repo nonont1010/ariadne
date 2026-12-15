@@ -93,6 +93,20 @@ class CodePipelineParser:
         nodes: list[GraphNode] = [pipeline, principal]
         edges: list[GraphEdge] = []
 
+        if role_arn:
+            edges.append(
+                GraphEdge(
+                    id=str(
+                        uuid.uuid5(uuid.NAMESPACE_URL, f"{pipeline_id}:{principal_id}:assumes")
+                    ),
+                    type=EdgeType.ASSUMES_ROLE,
+                    source_id=pipeline_id,
+                    target_id=principal_id,
+                    properties={},
+                    provenance=prov,
+                )
+            )
+
         for stage in stages_data:
             stage_name = stage.get("name") or "unknown"
             stage_uri = mint_uri("codepipeline", account_id, pipeline_name, stage_name)
