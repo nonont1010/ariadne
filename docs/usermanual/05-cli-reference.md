@@ -9,6 +9,8 @@ See also [running.md](../running.md).
 | `ariadne ingest terraform PLAN [--db PATH]` | Ingest Terraform JSON plan |
 | `ariadne ingest codepipeline DEF [--db PATH]` | Ingest CodePipeline JSON |
 | `ariadne drift --declared-uri … --actual-uri … --declared-hash … --actual-hash … (--db PATH \| --demo)` | Drift reconcile |
-| `ariadne blast-radius START_URI [--hops N] (--db PATH \| --demo)` | Reachability |
+| `ariadne blast-radius START_URI [--hops N] [--dependents] (--db PATH \| --demo)` | Reachability; `--dependents` lists what depends on the node |
+
+`ingest` adds an `"unresolved"` list to its output when some references cannot be traced.
 
 `--demo` loads the packaged `ariadne.data` Terraform plan plus a synthetic internet boundary (does not require repo `tests/fixtures`).

@@ -30,7 +30,9 @@
 
 **Node labels (Phase 1):** `Repository`, `Commit`, `Artifact`, `Pipeline`, `PipelineStage`, `IaCModule`, `CloudResource`, `NetworkBoundary`, `IAMPrincipal`, `IAMPolicy`, `ConfigSnapshot`, `LogicalService`.
 
-**Edge types (Phase 1):** `CONTAINS`, `TRIGGERS`, `DEPLOYS`, `PROVISIONS`, `ROUTES_TO`, `READS_FROM`, `WRITES_TO`, `ASSUMES_ROLE`, `BOUND_TO`, `ALLOWS_INGRESS`, `ALLOWS_EGRESS`, `DRIFTED_FROM`.
+**Edge types (Phase 1):** `CONTAINS`, `TRIGGERS`, `DEPLOYS`, `PROVISIONS`, `ROUTES_TO`, `READS_FROM`, `WRITES_TO`, `ASSUMES_ROLE`, `BOUND_TO`, `ALLOWS_INGRESS`, `ALLOWS_EGRESS`, `DRIFTED_FROM`, `DEPENDS_ON`.
+
+`DEPENDS_ON` points from the dependent to the thing it depends on.
 
 Canonical URIs: `urn:ecaskp:<kind>:<opaque…>` via `mint_uri`. Terraform CloudResource identity includes the full plan `address` so modules and `count`/`for_each` instances do not collide.
 
@@ -50,7 +52,8 @@ Canonical URIs: `urn:ecaskp:<kind>:<opaque…>` via `mint_uri`. Terraform CloudR
 ![Blast-radius workflow](assets/examples/blast-radius-workflow.svg)
 
 - **Drift:** `reconcile_drift` compares hashes; emits or clears `DRIFTED_FROM` (actual CloudResource → declared IaCModule/CloudResource).
-- **Pathfinding:** outbound BFS with deterministic neighbor sort; default edge set includes network, IAM, deploy, and provision relations; `max_hops` default `4`.
+- **Pathfinding:** outbound BFS with deterministic neighbor sort; default edge set includes network, IAM, deploy, and provision relations; `max_hops` default `4`. `DEPENDS_ON` is not in the default set.
+- **Dependents:** `dependents` walks `DEPENDS_ON` and `ASSUMES_ROLE` backwards to find what a change affects.
 
 ## LLM boundary
 

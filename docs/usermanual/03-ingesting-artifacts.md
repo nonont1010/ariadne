@@ -13,6 +13,9 @@ uv run ariadne ingest terraform path/to/plan.json
 - Emits `IaCModule` + `CloudResource` + `PROVISIONS`
 - Resource identity includes Terraform `address` (module-safe)
 - Skips `mode != "managed"`
+- Emits `DEPENDS_ON` (dependent to dependency) from the references and `depends_on` in the plan's `configuration` block
+- With several instances (`count`, `for_each`), each instance links to each instance; confidence is 0.8 when the target has more than one
+- Lists references it cannot trace under `unresolved` in the output
 
 ## CodePipeline definitions
 
@@ -20,7 +23,14 @@ uv run ariadne ingest terraform path/to/plan.json
 uv run ariadne ingest codepipeline path/to/pipeline.json
 ```
 
-Emits `Pipeline`, one `PipelineStage` per stage, and an `IAMPrincipal` for `roleArn`. Pipeline properties include `execution_role_arn` and `role_principal_id`.
+Emits `Pipeline`, one `PipelineStage` per stage, and an `IAMPrincipal` for `roleArn`. Pipeline properties include `execution_role_arn` and `role_principal_id`. An `ASSUMES_ROLE` edge links the pipeline to that principal.
+
+## Known limits of dependency edges
+
+- References through Terraform locals cannot be traced, because plan JSON does not define locals. They appear under `unresolved`.
+- A module's own `count`, `for_each` and `depends_on` are not followed.
+- Ingest is merge-only, so a removed reference leaves its edge behind.
+- A pipeline's role and a Terraform `aws_iam_role` resource are separate nodes.
 
 ## Optional snapshot DB
 
