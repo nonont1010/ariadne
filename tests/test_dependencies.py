@@ -1,13 +1,17 @@
 import json
 from pathlib import Path
 
+from typer.testing import CliRunner
+
 from ariadne.analytics.pathfinding import dependents
+from ariadne.cli import app
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.ingest.codepipeline import CodePipelineParser
 from ariadne.ingest.plugin import apply_ingest
 from ariadne.ingest.terraform import TerraformPlanParser
 from ariadne.schema import EdgeType
 
+runner = CliRunner()
 FIXTURES = Path(__file__).parent / "fixtures"
 PLAN = FIXTURES / "terraform_plan_deps.json"
 SG = "urn:ecaskp:aws:unknown:aws_security_group:aws_security_group.web"
@@ -65,3 +69,12 @@ def test_pipeline_assumes_its_role():
     store = _graph("codepipeline_def.json", CodePipelineParser())
     role = store.get_node_by_uri("urn:ecaskp:aws:123456789012:iam-role:pipeline-role")
     assert len(dependents(store, role.id)) == 2
+
+
+def test_cli_reports_unresolved_and_lists_dependents(tmp_path):
+    db = str(tmp_path / "g.sqlite")
+    ingest = runner.invoke(app, ["ingest", "terraform", str(PLAN), "--db", db])
+    assert json.loads(ingest.stdout)["unresolved"] == ["local.sg"]
+    result = runner.invoke(app, ["blast-radius", SG, "--db", db, "--dependents"])
+    assert result.exit_code == 0, result.output
+    assert "urn:ecaskp:aws:unknown:aws_eip:aws_eip.nat" in json.loads(result.stdout)
