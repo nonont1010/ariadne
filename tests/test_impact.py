@@ -74,3 +74,25 @@ def test_impact_lists_changed_and_affected_nodes(tmp_path):
     ]
     assert report["upstream"] == [PREFIX + "aws_network_interface:module.db.aws_network_interface.this"]
     assert report["unknown"] == ["aws_s3_bucket.gone"]
+
+
+def test_cli_impact_does_not_alter_the_saved_graph(tmp_path):
+    db = _saved(tmp_path)
+    before = _digest(db)
+    result = runner.invoke(app, ["impact", str(CHANGES), "--db", str(db)])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["unknown"] == ["aws_s3_bucket.gone"]
+    assert _digest(db) == before
+
+
+def test_cli_impact_counts_resources_created_by_the_plan_itself():
+    result = runner.invoke(app, ["impact", str(S3_PLAN)])
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert [c["action"] for c in report["changed"]] == ["create", "create"]
+    assert report["unknown"] == []
+
+
+def test_cli_impact_without_a_saved_graph_reports_deletes_as_unknown():
+    result = runner.invoke(app, ["impact", str(CHANGES)])
+    assert json.loads(result.stdout)["unknown"] == ["aws_eip.nat", "aws_s3_bucket.gone"]

@@ -9,12 +9,14 @@ from pathlib import Path
 import typer
 
 from ariadne.analytics.drift import reconcile_drift
+from ariadne.analytics.impact import assess_impact
 from ariadne.analytics.pathfinding import blast_radius, dependents
-from ariadne.graph.persistence import open_graph
+from ariadne.graph.persistence import open_graph, read_graph
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.ingest.codepipeline import CodePipelineParser
 from ariadne.ingest.plugin import apply_ingest
 from ariadne.ingest.terraform import TerraformPlanParser
+from ariadne.ingest.terraform_changes import planned_changes
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
 from ariadne.temporal.store import BitemporalDocumentStore
@@ -217,3 +219,19 @@ def blast_radius_cmd(
             if (node := store.get_node(nid)) is not None
         )
     _emit_json(uris)
+
+
+@app.command("impact")
+def impact_cmd(
+    plan: Path = typer.Argument(..., exists=True, readable=True, dir_okay=False),
+    hops: int = typer.Option(4, "--hops"),
+    db: Path | None = typer.Option(
+        None, "--db", exists=True, dir_okay=False, help="Graph saved by ingest --db (read only)"
+    ),
+) -> None:
+    """List the resources a Terraform plan changes and what depends on them."""
+    raw = plan.read_bytes()
+    store = read_graph(db) if db is not None else PropertyGraphStore()
+    # The plan is overlaid in memory only: new resources and edges count, nothing is saved.
+    apply_ingest(store, TerraformPlanParser().parse(raw, source_artifact=f"terraform://{plan.resolve()}"))
+    _emit_json(assess_impact(store, planned_changes(json.loads(raw)), max_hops=hops))
