@@ -16,6 +16,24 @@ _SCHEMA = (
 )
 
 
+def _load(conn: sqlite3.Connection) -> PropertyGraphStore:
+    store = PropertyGraphStore()
+    for (body,) in conn.execute("SELECT body FROM graph_nodes"):
+        store.upsert_node(GraphNode.model_validate_json(body))
+    for (body,) in conn.execute("SELECT body FROM graph_edges"):
+        store.upsert_edge(GraphEdge.model_validate_json(body))
+    return store
+
+
+def read_graph(db_path: str | Path) -> PropertyGraphStore:
+    """Load the graph without taking the write lock or saving anything."""
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        return _load(conn)
+    finally:
+        conn.close()
+
+
 @contextmanager
 def open_graph(db_path: str | Path) -> Iterator[PropertyGraphStore]:
     """Load the graph, yield it, and save it back if the block succeeds.
@@ -29,11 +47,7 @@ def open_graph(db_path: str | Path) -> Iterator[PropertyGraphStore]:
         for statement in _SCHEMA:
             conn.execute(statement)
 
-        store = PropertyGraphStore()
-        for (body,) in conn.execute("SELECT body FROM graph_nodes"):
-            store.upsert_node(GraphNode.model_validate_json(body))
-        for (body,) in conn.execute("SELECT body FROM graph_edges"):
-            store.upsert_edge(GraphEdge.model_validate_json(body))
+        store = _load(conn)
 
         yield store
 
