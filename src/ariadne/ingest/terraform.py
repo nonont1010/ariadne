@@ -45,6 +45,20 @@ def _resource_address(change: dict) -> str:
     return base
 
 
+def change_uri(change: dict) -> str:
+    """Canonical URI of the resource a plan entry describes (also for deletes)."""
+    body = change.get("change") or {}
+    state = body.get("after")
+    if state is None:
+        state = body.get("before") or {}
+    return mint_uri(
+        "aws",
+        _account_from_after(state),
+        change.get("type") or "unknown",
+        _resource_address(change),
+    )
+
+
 def _source_artifact_uri_segment(source_artifact: str) -> str:
     digest = hashlib.sha256(source_artifact.encode("utf-8")).hexdigest()
     return digest[:16]
