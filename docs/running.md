@@ -53,6 +53,26 @@ Reconcile drift on a graph; with `--db` the result is saved. `--demo` loads the 
 
 BFS reachability from `START_URI`. Prints a JSON array of canonical URIs (includes the start node). With `--dependents`, lists what depends on `START_URI` instead.
 
+### `ariadne impact PLAN.json [--hops 4] [--db PATH]`
+
+List what a Terraform plan changes and what depends on it. Prints:
+
+| Key | Contents |
+| --- | --- |
+| `changed` | One entry per created, updated, deleted or replaced resource: `uri`, `address`, `action`, `affected` |
+| `affected` | Unchanged nodes that depend on a changed node |
+| `upstream` | Unchanged nodes that a changed node depends on |
+| `unknown` | Changed addresses that are not in the graph, so nothing can be said about them |
+
+With `--db PATH` the saved graph is read, never written. Without it only the plan is used, so deleted resources are `unknown`.
+
+Known limits:
+
+- The answer is only as accurate as the saved graph. References through Terraform locals are `unresolved` at ingest, so they are missing here.
+- Ingest is merge-only, so edges from references you have since removed may still appear.
+- A resource whose tags are unknown at plan time gets the account `unknown`. If the saved graph used a real account, the address is listed under `unknown`.
+- Only Terraform plans are read. Incident collisions are not checked.
+
 ## Environment variables
 
 | Variable | Effect |
