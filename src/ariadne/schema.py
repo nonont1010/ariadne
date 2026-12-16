@@ -35,6 +35,7 @@ class EdgeType(StrEnum):
     ALLOWS_INGRESS = "ALLOWS_INGRESS"
     ALLOWS_EGRESS = "ALLOWS_EGRESS"
     DRIFTED_FROM = "DRIFTED_FROM"
+    DEPENDS_ON = "DEPENDS_ON"
 
 
 class GraphNode(BaseModel):

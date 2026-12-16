@@ -9,7 +9,7 @@ from pathlib import Path
 import typer
 
 from ariadne.analytics.drift import reconcile_drift
-from ariadne.analytics.pathfinding import blast_radius
+from ariadne.analytics.pathfinding import blast_radius, dependents
 from ariadne.graph.persistence import open_graph
 from ariadne.graph.store import PropertyGraphStore
 from ariadne.ingest.codepipeline import CodePipelineParser
@@ -99,7 +99,7 @@ def _apply_ingest_file(
     path: Path,
     *,
     db: Path | None = None,
-) -> PropertyGraphStore:
+) -> tuple[PropertyGraphStore, list[str]]:
     raw = path.read_bytes()
     source = f"{parser_name}://{path.resolve()}"
     if parser_name == "terraform":
@@ -125,7 +125,14 @@ def _apply_ingest_file(
                 tx_time=stamp,
             )
 
-    return store
+    return store, result.unresolved
+
+
+def _report_ingest(store: PropertyGraphStore, unresolved: list[str]) -> None:
+    report: dict = {"nodes": store.node_count(), "edges": store.edge_count()}
+    if unresolved:
+        report["unresolved"] = unresolved
+    _emit_json(report)
 
 
 @contextmanager
@@ -145,8 +152,7 @@ def ingest_terraform(
     db: Path | None = typer.Option(None, "--db", help="SQLite file to save the graph and snapshots to"),
 ) -> None:
     """Parse a Terraform plan JSON file and report graph counts."""
-    store = _apply_ingest_file("terraform", plan, db=db)
-    _emit_json({"nodes": store.node_count(), "edges": store.edge_count()})
+    _report_ingest(*_apply_ingest_file("terraform", plan, db=db))
 
 
 @ingest_app.command("codepipeline")
@@ -155,8 +161,7 @@ def ingest_codepipeline(
     db: Path | None = typer.Option(None, "--db", help="SQLite file to save the graph and snapshots to"),
 ) -> None:
     """Parse a CodePipeline definition JSON file and report graph counts."""
-    store = _apply_ingest_file("codepipeline", definition, db=db)
-    _emit_json({"nodes": store.node_count(), "edges": store.edge_count()})
+    _report_ingest(*_apply_ingest_file("codepipeline", definition, db=db))
 
 
 @app.command("drift")
@@ -190,6 +195,9 @@ def drift(
 def blast_radius_cmd(
     start_uri: str = typer.Argument(..., help="Canonical URI of the blast-radius start node"),
     hops: int = typer.Option(4, "--hops"),
+    show_dependents: bool = typer.Option(
+        False, "--dependents", help="List what depends on the start node instead"
+    ),
     demo: bool = typer.Option(False, "--demo", help="Use demo graph from terraform fixture"),
     db: Path | None = typer.Option(
         None, "--db", exists=True, dir_okay=False, help="Graph saved by ingest --db"
@@ -201,7 +209,8 @@ def blast_radius_cmd(
         if start is None:
             raise typer.BadParameter(f"unknown start URI: {start_uri!r}")
 
-        reached_ids = blast_radius(store, start.id, max_hops=hops)
+        search = dependents if show_dependents else blast_radius
+        reached_ids = search(store, start.id, max_hops=hops)
         uris = sorted(
             node.canonical_uri
             for nid in reached_ids

@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 from ariadne.ingest.plugin import IngestResult
+from ariadne.ingest.terraform_refs import resolve_dependencies, strip_indexes
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
 from ariadne.uri import mint_uri
@@ -70,6 +71,7 @@ class TerraformPlanParser:
         nodes: list[GraphNode] = []
         edges: list[GraphEdge] = []
         modules: dict[str, GraphNode] = {}
+        instances: dict[str, list[str]] = {}  # config address -> node ids
 
         for change in plan.get("resource_changes", []):
             if change.get("mode", "managed") != "managed":
@@ -125,6 +127,7 @@ class TerraformPlanParser:
                 valid_to=None,
             )
             nodes.append(resource)
+            instances.setdefault(strip_indexes(address_key), []).append(resource_id)
 
             module = modules[mod_key]
             edges.append(
@@ -138,4 +141,26 @@ class TerraformPlanParser:
                 )
             )
 
-        return IngestResult(nodes=nodes, edges=edges)
+        pairs, unresolved = resolve_dependencies(
+            plan.get("configuration") or {}, set(instances)
+        )
+        for dependent, dependency in sorted(pairs):
+            targets = instances[dependency]
+            # With several instances the plan does not say which one is used.
+            confidence = 1.0 if len(targets) == 1 else 0.8
+            edge_prov = prov.model_copy(update={"confidence_score": confidence})
+            for source_id in instances[dependent]:
+                for target_id in targets:
+                    key = f"{source_id}:{target_id}:depends_on"
+                    edges.append(
+                        GraphEdge(
+                            id=str(uuid.uuid5(uuid.NAMESPACE_URL, key)),
+                            type=EdgeType.DEPENDS_ON,
+                            source_id=source_id,
+                            target_id=target_id,
+                            properties={},
+                            provenance=edge_prov,
+                        )
+                    )
+
+        return IngestResult(nodes=nodes, edges=edges, unresolved=sorted(unresolved))

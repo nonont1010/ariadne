@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 from ariadne.graph.store import PropertyGraphStore
@@ -11,6 +11,7 @@ from ariadne.schema import GraphEdge, GraphNode
 class IngestResult:
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+    unresolved: list[str] = field(default_factory=list)
 
 
 @runtime_checkable

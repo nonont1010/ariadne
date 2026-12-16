@@ -8,6 +8,7 @@
 - [Detect configuration drift](#detect-configuration-drift)
 - [Compute blast radius](#compute-blast-radius)
 - [Persist and query a graph with --db](#persist-and-query-a-graph-with---db)
+- [What depends on this resource?](#what-depends-on-this-resource)
 - [Regenerate documentation graphics](#regenerate-documentation-graphics)
 
 ## Ingest a Terraform plan
@@ -63,6 +64,15 @@ uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json --db /tmp/
 ```
 
 Each upserted node's `properties` are stored as a bitemporal document under its `canonical_uri`.
+
+## What depends on this resource?
+
+```bash
+uv run ariadne ingest terraform plan.json --db ariadne.db
+uv run ariadne blast-radius URI --db ariadne.db --dependents
+```
+
+**Expected:** a JSON list of the start node and everything that uses it, directly or transitively, up to `--hops`. If the ingest output listed `unresolved` references, the answer may be incomplete.
 
 ## Regenerate documentation graphics
 

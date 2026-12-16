@@ -42,4 +42,4 @@ def test_codepipeline_emits_pipeline_stages_and_principal():
         for e in result.edges
         if e.source_id == pipeline.id and e.target_id == principal.id
     ]
-    assert pipeline_to_role_edges == []
+    assert [e.type for e in pipeline_to_role_edges] == [EdgeType.ASSUMES_ROLE]
