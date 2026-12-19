@@ -9,6 +9,7 @@
 - [Compute blast radius](#compute-blast-radius)
 - [Persist and query a graph with --db](#persist-and-query-a-graph-with---db)
 - [What depends on this resource?](#what-depends-on-this-resource)
+- [What will this plan affect?](#what-will-this-plan-affect)
 - [Regenerate documentation graphics](#regenerate-documentation-graphics)
 
 ## Ingest a Terraform plan
@@ -73,6 +74,14 @@ uv run ariadne blast-radius URI --db ariadne.db --dependents
 ```
 
 **Expected:** a JSON list of the start node and everything that uses it, directly or transitively, up to `--hops`. If the ingest output listed `unresolved` references, the answer may be incomplete.
+
+## What will this plan affect?
+
+```bash
+uv run ariadne impact plan.json --db ariadne.db
+```
+
+`plan.json` is the output of `terraform show -json`. The database is not changed. **Expected:** JSON with `changed`, `affected`, `upstream` and `unknown`; `unknown` means "not in the graph", not "nothing is affected". See [running.md](running.md) for the keys and limits.
 
 ## Regenerate documentation graphics
 

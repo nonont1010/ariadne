@@ -23,8 +23,8 @@
 | Property graph | `ariadne.graph.store` | In-memory labeled property graph (`networkx.MultiDiGraph`) |
 | Bitemporal store | `ariadne.temporal.store` | SQLite snapshots keyed by URI + valid/tx time |
 | Ingest | `ariadne.ingest.*` | `ParserPlugin`, Terraform plan, CodePipeline |
-| Analytics | `ariadne.analytics.drift`, `pathfinding` | `DRIFTED_FROM`, BFS blast-radius |
-| CLI | `ariadne.cli` | `ingest`, `drift`, `blast-radius` |
+| Analytics | `ariadne.analytics.drift`, `pathfinding`, `impact` | `DRIFTED_FROM`, BFS blast-radius, plan impact |
+| CLI | `ariadne.cli` | `ingest`, `drift`, `blast-radius`, `impact` |
 
 ## Core schema
 
@@ -54,6 +54,7 @@ Canonical URIs: `urn:ecaskp:<kind>:<opaque…>` via `mint_uri`. Terraform CloudR
 - **Drift:** `reconcile_drift` compares hashes; emits or clears `DRIFTED_FROM` (actual CloudResource → declared IaCModule/CloudResource).
 - **Pathfinding:** outbound BFS with deterministic neighbor sort; default edge set includes network, IAM, deploy, and provision relations; `max_hops` default `4`. `DEPENDS_ON` is not in the default set.
 - **Dependents:** `dependents` walks `DEPENDS_ON` and `ASSUMES_ROLE` backwards to find what a change affects.
+- **Impact:** `assess_impact` takes the changes in a Terraform plan and walks `dependents` (affected) and `dependencies` (upstream) from each changed node. The saved graph is read only; the plan is overlaid in memory.
 
 ## LLM boundary
 

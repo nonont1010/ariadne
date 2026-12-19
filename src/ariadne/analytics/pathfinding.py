@@ -125,3 +125,14 @@ def reachable(
         return store.get_node(source_id) is not None
     radius = blast_radius(store, source_id, max_hops=max_hops, edge_types=edge_types)
     return target_id in radius
+
+
+def dependencies(store: PropertyGraphStore, start_id: str, max_hops: int = 4) -> set[str]:
+    """Nodes that `start_id` depends on, directly or transitively, plus itself."""
+    return blast_radius(
+        store,
+        start_id,
+        max_hops=max_hops,
+        edge_types=set(DEPENDENCY_EDGE_TYPES),
+        direction="out",
+    )
