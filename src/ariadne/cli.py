@@ -232,6 +232,7 @@ def impact_cmd(
     """List the resources a Terraform plan changes and what depends on them."""
     raw = plan.read_bytes()
     store = read_graph(db) if db is not None else PropertyGraphStore()
+    known = {node.canonical_uri for node in store.nodes()} if db is not None else None
     # The plan is overlaid in memory only: new resources and edges count, nothing is saved.
     apply_ingest(store, TerraformPlanParser().parse(raw, source_artifact=f"terraform://{plan.resolve()}"))
-    _emit_json(assess_impact(store, planned_changes(json.loads(raw)), max_hops=hops))
+    _emit_json(assess_impact(store, planned_changes(json.loads(raw)), max_hops=hops, known=known))

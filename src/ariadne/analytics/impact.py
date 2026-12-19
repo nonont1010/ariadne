@@ -12,11 +12,15 @@ def _uris(store: PropertyGraphStore, ids: set[str]) -> list[str]:
 
 
 def assess_impact(
-    store: PropertyGraphStore, changes: list[PlannedChange], max_hops: int = 4
+    store: PropertyGraphStore,
+    changes: list[PlannedChange],
+    max_hops: int = 4,
+    known: set[str] | None = None,
 ) -> dict:
     """Changed nodes with what depends on each, plus the combined affected and upstream sets.
 
     `unknown` lists changed addresses that are not in the graph (nothing can be said about them).
+    `known` holds the URIs of the saved graph: only creates may be missing from it.
     """
     changed_ids: set[str] = set()
     affected: set[str] = set()
@@ -25,7 +29,8 @@ def assess_impact(
     unknown: list[str] = []
     for change in changes:
         node = store.get_node_by_uri(change.uri)
-        if node is None:
+        missing = known is not None and change.action != "create" and change.uri not in known
+        if node is None or missing:
             unknown.append(change.address)
             continue
         downstream = dependents(store, node.id, max_hops=max_hops) - {node.id}

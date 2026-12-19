@@ -96,3 +96,18 @@ def test_cli_impact_counts_resources_created_by_the_plan_itself():
 def test_cli_impact_without_a_saved_graph_reports_deletes_as_unknown():
     result = runner.invoke(app, ["impact", str(CHANGES)])
     assert json.loads(result.stdout)["unknown"] == ["aws_eip.nat", "aws_s3_bucket.gone"]
+
+
+def test_cli_impact_update_missing_from_the_saved_graph_is_unknown(tmp_path):
+    plan = json.loads(CHANGES.read_text())
+    for change in plan["resource_changes"]:
+        if change["address"] == "aws_security_group.web":
+            # A different account than the saved graph's, as when tags are unknown.
+            change["change"]["after"] = {"tags": {"AccountId": "999999999999"}}
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps(plan))
+    result = runner.invoke(app, ["impact", str(path), "--db", str(_saved(tmp_path))])
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert "aws_security_group.web" in report["unknown"]
+    assert "aws_security_group.web" not in [c["address"] for c in report["changed"]]

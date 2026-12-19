@@ -71,6 +71,7 @@ Known limits:
 - The answer is only as accurate as the saved graph. References through Terraform locals are `unresolved` at ingest, so they are missing here.
 - Ingest is merge-only, so edges from references you have since removed may still appear.
 - A resource whose tags are unknown at plan time gets the account `unknown`. If the saved graph used a real account, the address is listed under `unknown`.
+- Destroying a deposed object is reported as a `delete` of its address. `forget` actions are not reported.
 - Only Terraform plans are read. Incident collisions are not checked.
 
 ## Environment variables

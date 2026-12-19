@@ -27,8 +27,10 @@ def _load(conn: sqlite3.Connection) -> PropertyGraphStore:
 
 def read_graph(db_path: str | Path) -> PropertyGraphStore:
     """Load the graph without taking the write lock or saving anything."""
-    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
     try:
+        # One transaction, so a concurrent ingest cannot land between the two reads.
+        conn.execute("BEGIN")
         return _load(conn)
     finally:
         conn.close()
