@@ -5,7 +5,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from ariadne.ingest.plugin import IngestResult
+from ariadne.ingest.plugin import EdgeScope, IngestResult
 from ariadne.ingest.terraform_refs import resolve_dependencies, strip_indexes
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
@@ -59,6 +59,21 @@ def change_uri(change: dict) -> str:
     )
 
 
+def _removed_uris(change: dict) -> list[str]:
+    """URIs that no longer exist once this plan entry is applied."""
+    if change.get("deposed"):
+        return []  # an old copy goes away; the resource at this address stays
+    body = change.get("change") or {}
+    uris = []
+    if body.get("actions") == ["delete"]:
+        uris.append(change_uri(change))
+    previous = change.get("previous_address")
+    if previous:  # moved block
+        before = {"after": body.get("before") or body.get("after")}
+        uris.append(change_uri({**change, "address": previous, "change": before}))
+    return uris
+
+
 def _source_artifact_uri_segment(source_artifact: str) -> str:
     digest = hashlib.sha256(source_artifact.encode("utf-8")).hexdigest()
     return digest[:16]
@@ -86,10 +101,12 @@ class TerraformPlanParser:
         edges: list[GraphEdge] = []
         modules: dict[str, GraphNode] = {}
         instances: dict[str, list[str]] = {}  # config address -> node ids
+        removed: set[str] = set()
 
         for change in plan.get("resource_changes", []):
             if change.get("mode", "managed") != "managed":
                 continue
+            removed.update(_removed_uris(change))
             resource_type = change.get("type")
             name = change.get("name")
             change_body = change.get("change") or {}
@@ -177,4 +194,16 @@ class TerraformPlanParser:
                         )
                     )
 
-        return IngestResult(nodes=nodes, edges=edges, unresolved=sorted(unresolved))
+        scopes = []
+        if plan.get("configuration"):
+            # Only between resources in this plan: a -target plan leaves others out.
+            planned = frozenset(node_id for ids in instances.values() for node_id in ids)
+            scopes.append(EdgeScope(EdgeType.DEPENDS_ON, sources=planned, targets=planned))
+
+        return IngestResult(
+            nodes=nodes,
+            edges=edges,
+            unresolved=sorted(unresolved),
+            removed=sorted(removed),
+            scopes=scopes,
+        )

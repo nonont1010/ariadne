@@ -17,4 +17,5 @@ uv run ariadne drift --db "$db" \
   --actual-uri urn:ecaskp:aws:123456789012:aws_s3_bucket:aws_s3_bucket.logs \
   --declared-hash a --actual-hash b
 uv run ariadne impact tests/fixtures/terraform_plan_changes.json --db "$db" >/dev/null
+uv run ariadne graph --db "$db" --at 2100-01-01 >/dev/null
 echo "local CI passed"

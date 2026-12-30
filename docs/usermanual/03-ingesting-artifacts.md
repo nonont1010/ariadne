@@ -29,7 +29,7 @@ Emits `Pipeline`, one `PipelineStage` per stage, and an `IAMPrincipal` for `role
 
 - References through Terraform locals cannot be traced, because plan JSON does not define locals. They appear under `unresolved`.
 - A module's own `count`, `for_each` and `depends_on` are not followed.
-- Ingest is merge-only, so a removed reference leaves its edge behind.
+- A removed reference drops its edge only when both resources are in the plan.
 - A pipeline's role and a Terraform `aws_iam_role` resource are separate nodes.
 
 ## Optional snapshot DB
