@@ -125,6 +125,14 @@ class PropertyGraphStore:
     def edge_count(self) -> int:
         return self._g.number_of_edges()
 
+    def remove_node(self, node_id: str) -> None:
+        """Remove a node and every edge attached to it."""
+        node = self.get_node(node_id)
+        if node is None:
+            raise KeyError(f"missing node: {node_id!r}")
+        self._uri_to_node_id.pop(node.canonical_uri, None)
+        self._g.remove_node(node_id)
+
     def remove_edge(self, edge_id: str) -> None:
         for u, v, key in list(self._g.edges(keys=True)):
             if key == edge_id:

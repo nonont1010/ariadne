@@ -36,8 +36,12 @@ def test_round_trip_preserves_nodes_and_edges(tmp_path):
     ingested = _result()
     with open_graph(db) as store:
         apply_ingest(store, ingested)
+    def content(nodes):
+        # valid_from becomes the time of the save.
+        return {n.id: n.model_dump(exclude={"valid_from"}) for n in nodes}
+
     with open_graph(db) as store:
-        assert {n.id: n for n in store.nodes()} == {n.id: n for n in ingested.nodes}
+        assert content(store.nodes()) == content(ingested.nodes)
         assert {e.id: e for e in store.edges()} == {e.id: e for e in ingested.edges}
 
 

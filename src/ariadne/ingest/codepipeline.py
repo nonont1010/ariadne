@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from ariadne.ingest.plugin import IngestResult
+from ariadne.ingest.plugin import EdgeScope, IngestResult
 from ariadne.provenance import Provenance
 from ariadne.schema import EdgeType, GraphEdge, GraphNode, NodeLabel
 from ariadne.uri import mint_uri
@@ -134,4 +134,10 @@ class CodePipelineParser:
                 )
             )
 
-        return IngestResult(nodes=nodes, edges=edges)
+        # A definition is always the whole pipeline.
+        source = frozenset({pipeline_id})
+        scopes = [
+            EdgeScope(EdgeType.CONTAINS, sources=source, owns_targets=True),
+            EdgeScope(EdgeType.ASSUMES_ROLE, sources=source),
+        ]
+        return IngestResult(nodes=nodes, edges=edges, scopes=scopes)

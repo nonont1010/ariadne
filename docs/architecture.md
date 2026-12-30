@@ -21,10 +21,11 @@
 | --- | --- | --- |
 | Schema & URI | `ariadne.uri`, `ariadne.schema`, `ariadne.provenance` | `mint_uri`, frozen `GraphNode`/`GraphEdge`, labels & edge types |
 | Property graph | `ariadne.graph.store` | In-memory labeled property graph (`networkx.MultiDiGraph`) |
+| Graph persistence | `ariadne.graph.persistence` | Current graph and its version history in SQLite |
 | Bitemporal store | `ariadne.temporal.store` | SQLite snapshots keyed by URI + valid/tx time |
 | Ingest | `ariadne.ingest.*` | `ParserPlugin`, Terraform plan, CodePipeline |
 | Analytics | `ariadne.analytics.drift`, `pathfinding`, `impact` | `DRIFTED_FROM`, BFS blast-radius, plan impact |
-| CLI | `ariadne.cli` | `ingest`, `drift`, `blast-radius`, `impact` |
+| CLI | `ariadne.cli` | `ingest`, `drift`, `blast-radius`, `impact`, `graph` |
 
 ## Core schema
 
@@ -39,13 +40,14 @@ Canonical URIs: `urn:ecaskp:<kind>:<opaque…>` via `mint_uri`. Terraform CloudR
 ## Persistence
 
 1. **PropertyGraphStore** — topology for multi-hop queries; URI index; rejects missing edge endpoints and URI collisions.
-2. **BitemporalDocumentStore** — raw/config snapshots with `valid_from` / `valid_to` / `tx_time`; unique identity index with `COALESCE(valid_to, '')`.
+2. **Graph history** — table `graph_history` has one row per version of a node or edge with `valid_from` / `valid_to`. `open_graph` compares the graph before and after each write, closes what changed or went away, and opens the new versions in the same transaction. `read_graph(db, at=T)` rebuilds the graph at `T`.
+3. **BitemporalDocumentStore** — raw/config snapshots with `valid_from` / `valid_to` / `tx_time`; unique identity index with `COALESCE(valid_to, '')`.
 
 ## Ingest plugins
 
 ![Ingest workflow](assets/examples/ingest-workflow.svg)
 
-`ParserPlugin` exposes `name`, `version`, and `parse(...) -> IngestResult`. `apply_ingest` upserts nodes then edges. Terraform skips `mode != "managed"` (data sources). CodePipeline emits `Pipeline`, `PipelineStage`, and `IAMPrincipal` with `execution_role_arn` + `role_principal_id` on the pipeline.
+`ParserPlugin` exposes `name`, `version`, and `parse(...) -> IngestResult`. `apply_ingest` upserts nodes then edges, then removes what the result says is gone (`removed` nodes, and edges missing from a listed `EdgeScope`). Terraform skips `mode != "managed"` (data sources). CodePipeline emits `Pipeline`, `PipelineStage`, and `IAMPrincipal` with `execution_role_arn` + `role_principal_id` on the pipeline.
 
 ## Analytics
 

@@ -30,7 +30,7 @@ uv run pytest -v
 | Temporal | `BitemporalDocumentStore` (SQLite) |
 | Ingest | Terraform plan + CodePipeline plugins |
 | Analytics | `reconcile_drift`, `blast_radius` / `shortest_path` |
-| CLI | `ingest`, `drift`, `blast-radius`, `impact` |
+| CLI | `ingest`, `drift`, `blast-radius`, `impact`, `graph` |
 
 ## Docs map
 

@@ -8,6 +8,7 @@
 - [Detect configuration drift](#detect-configuration-drift)
 - [Compute blast radius](#compute-blast-radius)
 - [Persist and query a graph with --db](#persist-and-query-a-graph-with---db)
+- [What did the graph look like before?](#what-did-the-graph-look-like-before)
 - [What depends on this resource?](#what-depends-on-this-resource)
 - [What will this plan affect?](#what-will-this-plan-affect)
 - [Regenerate documentation graphics](#regenerate-documentation-graphics)
@@ -65,6 +66,15 @@ uv run ariadne ingest terraform tests/fixtures/terraform_plan_s3.json --db /tmp/
 ```
 
 Each upserted node's `properties` are stored as a bitemporal document under its `canonical_uri`.
+
+## What did the graph look like before?
+
+```bash
+uv run ariadne graph --db ariadne.db --at 2026-12-28T15:00:00Z
+uv run ariadne blast-radius URI --db ariadne.db --at 2026-12-28T15:00:00Z
+```
+
+**Expected:** the nodes and edges, or the reachable URIs, as saved at that time, including resources removed since. See [running.md](running.md) for the limits.
 
 ## What depends on this resource?
 
